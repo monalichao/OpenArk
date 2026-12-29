@@ -116,6 +116,18 @@ struct AiPage {
     this.isAnalyzing = false;
   }
 
+  private async readAlbumImage(uri: string): Promise<ArrayBuffer> {
+    const file: fileIo.File = await fileIo.open(uri, fileIo.OpenMode.READ_ONLY);
+    try {
+      const fileLen: number = (await fileIo.stat(file.fd)).size;
+      const buffer: ArrayBuffer = new ArrayBuffer(fileLen);
+      await fileIo.read(file.fd, buffer);
+      return buffer;
+    } finally {
+      await fileIo.close(file);
+    }
+  }
+
   /**
    * 方式二：从相册选择图片
    */
@@ -128,13 +140,7 @@ struct AiPage {
 
       this.isAnalyzing = true;
       this.detectedObjects = [];
-      const uri = uris[0];
-
-      const file = fileIo.openSync(uri, fileIo.OpenMode.READ_ONLY);
-      const fileLen = fileIo.statSync(file.fd).size;
-      const buffer = new ArrayBuffer(fileLen);
-      fileIo.readSync(file.fd, buffer);
-      fileIo.closeSync(file);
+      const buffer: ArrayBuffer = await this.readAlbumImage(uris[0]);
 
       // 先显示原图
       const imageSource = image.createImageSource(buffer);
